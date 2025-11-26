@@ -38,12 +38,11 @@ public class LogsGetCommandTests
     }
 
     [Fact]
-    public async Task Should_get_azd_app_logs()
+    public async Task Should_get_app_logs()
     {
         // arrange
         var expectedLogs = "App logs retrieved:\n[2024-01-01 10:00:00] Application started\n[2024-01-01 10:01:00] Processing request";
-        _deployService.GetAzdResourceLogsAsync(
-            Arg.Any<string>(),
+        _deployService.GetResourceLogsAsync(
             Arg.Any<string>(),
             Arg.Any<string>(),
             Arg.Any<int?>(),
@@ -52,8 +51,7 @@ public class LogsGetCommandTests
 
         var args = _commandDefinition.Parse([
             "--subscription", "test-subscription-id",
-            "--workspace-folder", "C:/Users/",
-            "--azd-env-name", "dotnet-demo",
+            "--resource-group", "rg-test",
             "--limit", "10"
         ]);
 
@@ -70,12 +68,11 @@ public class LogsGetCommandTests
     }
 
     [Fact]
-    public async Task Should_get_azd_app_logs_with_default_limit()
+    public async Task Should_get_app_logs_with_default_limit()
     {
         // arrange
         var expectedLogs = "App logs retrieved:\nSample log entry";
-        _deployService.GetAzdResourceLogsAsync(
-            Arg.Any<string>(),
+        _deployService.GetResourceLogsAsync(
             Arg.Any<string>(),
             Arg.Any<string>(),
             Arg.Any<int?>(),
@@ -84,8 +81,7 @@ public class LogsGetCommandTests
 
         var args = _commandDefinition.Parse([
             "--subscription", "test-subscription-id",
-            "--workspace-folder", "C:/project",
-            "--azd-env-name", "my-env"
+            "--resource-group", "rg-project"
             // No limit specified - should use default
         ]);
 
@@ -103,8 +99,7 @@ public class LogsGetCommandTests
     public async Task Should_handle_no_logs_found()
     {
         // arrange
-        _deployService.GetAzdResourceLogsAsync(
-            Arg.Any<string>(),
+        _deployService.GetResourceLogsAsync(
             Arg.Any<string>(),
             Arg.Any<string>(),
             Arg.Any<int?>(),
@@ -113,8 +108,7 @@ public class LogsGetCommandTests
 
         var args = _commandDefinition.Parse([
             "--subscription", "test-subscription-id",
-            "--workspace-folder", "C:/empty-project",
-            "--azd-env-name", "empty-env",
+            "--resource-group", "rg-empty",
             "--limit", "50"
         ]);
 
@@ -131,9 +125,8 @@ public class LogsGetCommandTests
     public async Task Should_handle_error_during_log_retrieval()
     {
         // arrange
-        var errorMessage = "Error during retrieval of app logs of azd project:\nNo resource group with tag {\"azd-env-name\": test-env} found.";
-        _deployService.GetAzdResourceLogsAsync(
-            Arg.Any<string>(),
+        var errorMessage = "Error during retrieval of app logs:\nNo resources found in resource group rg-test.";
+        _deployService.GetResourceLogsAsync(
             Arg.Any<string>(),
             Arg.Any<string>(),
             Arg.Any<int?>(),
@@ -142,8 +135,7 @@ public class LogsGetCommandTests
 
         var args = _commandDefinition.Parse([
             "--subscription", "test-subscription-id",
-            "--workspace-folder", "C:/invalid-project",
-            "--azd-env-name", "test-env"
+            "--resource-group", "rg-test"
         ]);
 
         // act
@@ -154,15 +146,14 @@ public class LogsGetCommandTests
         Assert.Equal(HttpStatusCode.OK, result.Status);
         Assert.NotNull(result.Message);
         Assert.StartsWith("Error during retrieval of app logs", result.Message);
-        Assert.Contains("test-env", result.Message);
+        Assert.Contains("rg-test", result.Message);
     }
 
     [Fact]
     public async Task Should_handle_service_exception()
     {
         // arrange
-        _deployService.GetAzdResourceLogsAsync(
-            Arg.Any<string>(),
+        _deployService.GetResourceLogsAsync(
             Arg.Any<string>(),
             Arg.Any<string>(),
             Arg.Any<int?>(),
@@ -171,8 +162,7 @@ public class LogsGetCommandTests
 
         var args = _commandDefinition.Parse([
             "--subscription", "test-subscription-id",
-            "--workspace-folder", "C:/project",
-            "--azd-env-name", "test-env"
+            "--resource-group", "rg-project"
         ]);
 
         // act
@@ -186,13 +176,12 @@ public class LogsGetCommandTests
     }
 
     [Fact]
-    public async Task Should_validate_required_parameters()
+    public async Task Should_validate_required_resource_group_parameter()
     {
-        // arrange - missing required workspace-folder parameter
+        // arrange - missing required resource-group parameter
         var args = _commandDefinition.Parse([
-            "--subscription", "test-subscription-id",
-            "--azd-env-name", "test-env"
-            // Missing workspace-folder
+            "--subscription", "test-subscription-id"
+            // Missing resource-group (required)
         ]);
 
         // act
@@ -202,6 +191,5 @@ public class LogsGetCommandTests
         Assert.NotNull(result);
         Assert.NotEqual(HttpStatusCode.OK, result.Status); // Should fail validation
     }
-
 
 }

@@ -10,19 +10,17 @@ namespace Azure.Mcp.Tools.Deploy.Services;
 
 public class DeployService(ITenantService tenantService) : BaseAzureService(tenantService), IDeployService
 {
-    public async Task<string> GetAzdResourceLogsAsync(
-         string workspaceFolder,
-         string azdEnvName,
+    public async Task<string> GetResourceLogsAsync(
          string subscriptionId,
+         string resourceGroupName,
          int? limit = null,
          CancellationToken cancellationToken = default)
     {
         TokenCredential credential = await GetCredential(cancellationToken);
-        string result = await AzdResourceLogService.GetAzdResourceLogsAsync(
+        string result = await ResourceLogService.GetResourceLogsAsync(
             credential,
-            workspaceFolder,
-            azdEnvName,
             subscriptionId,
+            resourceGroupName,
             limit);
         return result;
     }

@@ -6,6 +6,7 @@ using Azure.Mcp.Core.Extensions;
 using Azure.Mcp.Tools.Deploy.Models;
 using Azure.Mcp.Tools.Deploy.Options;
 using Azure.Mcp.Tools.Deploy.Options.Infrastructure;
+using Azure.Mcp.Tools.Deploy.Services.Templates;
 using Azure.Mcp.Tools.Deploy.Services.Util;
 using Microsoft.Extensions.Logging;
 
@@ -32,22 +33,18 @@ public sealed class RulesGetCommand(ILogger<RulesGetCommand> logger)
 
     public override string Description =>
         """
-        This tool offers guidelines for creating Bicep/Terraform files to deploy applications on Azure. The guidelines outline rules to improve the quality of Infrastructure as Code files, ensuring they are compatible with the azd tool and adhere to best practices.
+        This tool offers guidelines for creating Infrastructure as Code (IaC) files to deploy applications on Azure using Azure CLI. The guidelines outline rules to improve the quality of IaC files, ensuring they are compatible with Azure CLI deployment workflows.
         """;
 
     protected override void RegisterOptions(Command command)
     {
         base.RegisterOptions(command);
-        command.Options.Add(DeployOptionDefinitions.IaCRules.DeploymentTool);
-        command.Options.Add(DeployOptionDefinitions.IaCRules.IacType);
         command.Options.Add(DeployOptionDefinitions.IaCRules.ResourceTypes);
     }
 
     protected override RulesGetOptions BindOptions(ParseResult parseResult)
     {
         var options = new RulesGetOptions();
-        options.DeploymentTool = parseResult.GetValueOrDefault<string>(DeployOptionDefinitions.IaCRules.DeploymentTool.Name) ?? string.Empty;
-        options.IacType = parseResult.GetValueOrDefault<string>(DeployOptionDefinitions.IaCRules.IacType.Name) ?? string.Empty;
         options.ResourceTypes = parseResult.GetValueOrDefault<string>(DeployOptionDefinitions.IaCRules.ResourceTypes.Name) ?? string.Empty;
         return options;
     }
@@ -64,19 +61,9 @@ public sealed class RulesGetCommand(ILogger<RulesGetCommand> logger)
         try
         {
             context.Activity?
-                .AddTag(DeployTelemetryTags.DeploymentTool, options.DeploymentTool)
-                .AddTag(DeployTelemetryTags.IacType, options.IacType)
                 .AddTag(DeployTelemetryTags.ComputeHostResources, options.ResourceTypes);
 
-            var resourceTypes = options.ResourceTypes.Split(',')
-                .Select(rt => rt.Trim())
-                .Where(rt => !string.IsNullOrWhiteSpace(rt))
-                .ToArray();
-
-            string iacRules = IaCRulesTemplateUtil.GetIaCRules(
-                options.DeploymentTool,
-                options.IacType,
-                resourceTypes);
+            string iacRules = TemplateService.LoadTemplate("IaCRules/azcli-rules");
 
             context.Response.Message = iacRules;
         }
